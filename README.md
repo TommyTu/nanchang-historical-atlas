@@ -1,32 +1,31 @@
-# 豫章图志 · 南昌古风历史交互式舆图
+# 历史双城古风舆图集 · 南昌（豫章图志）× 哈尔滨（松花图志）
 
-基于 **D3.js v7**（`d3.contours` 山地等高线晕染、`d3.Delaunay` Voronoi 坊巷院落、矢量缩放与曲线水名）与 **Rough.js**（手绘古建实景立面与双线城垣）构建的南昌（前202年—2026年）古风历史交互式舆图。
+基于 **D3.js v7**（`d3.contours` 山地等高线晕染、`d3.Delaunay` Voronoi 坊巷院落、矢量缩放与曲线水名）与 **Rough.js**（手绘古建实景立面与城垣）构建的中国城市古风历史交互式舆图集，顶部导航支持 **南昌 / 哈尔滨** 一键切换。
+
+## 在线站点
+
+- **南昌 · 豫章图志（主入口 `/`）**：<https://tommytu.github.io/nanchang-historical-atlas/>  
+  `index.html`（前202年—2026年 · **15 个细分年代**、**27 处手绘古今地标**、**62 项史志编年大事**）
+- **哈尔滨 · 松花图志（`/harbin/`）**：<https://tommytu.github.io/nanchang-historical-atlas/harbin/>  
+  `harbin/index.html`（1115年—2026年 · **14 个细分年代**、**26 处手绘建筑地标**、**60 项史志编年大事**）
 
 ## 核心特性
 
-- **零外部 CDN 单文件架构**：已将 D3.js v7、Rough.js 与编译压缩后的 Tailwind CSS 完整内联至单一静态 `index.html`，离线及全球各地均能秒开渲染，并自带「宣纸日间 / 泥金夜间」双色切换与古风朱印图标。
-- **史志校核编年体系**：参照《南昌市志》《南昌府志》《汉书》《晋书》《水经注》《唐书》《宋史》《元史》《明史》，覆盖 **15 个细分年代**（含清前西汉、东汉、吴晋、南朝隋、初盛唐、中晚唐、南唐、北宋、南宋、元代、明代 11 阶段）、**27 处古今地标手绘实景**（新增梅岭与新建县治，保留滕王阁 1926—1988 年焚毁遗迹状态与 1989 年“明三暗七”重建、绳金塔、铁柱/西山双万寿宫、西湖孺子亭、东湖佑民寺、南唐长春殿、青云谱、牛行车站、老/新八一大桥与复兴大桥）、**62 项史志编年大事**（44 项清前大事 + 18 项清至当代大事）与**明洪武七门砖城**。
-- **严谨空间几何与注记避让**：采用平滑径向卡托克投影凸显老城七门格局与赣江—鄱阳湖水域关系；264 块城内坊巷院落零重叠避让江河九湖；全屏幕空间智能防碰撞标签与朱砂弯弧箭头指引。
+- **零外部 CDN 单文件架构**：D3.js v7、Rough.js 与编译压缩后的 Tailwind CSS 完整内联至各自独立的静态入口（`index.html` 与 `harbin/index.html`），均自带「宣纸日间 / 泥金夜间」双色切换与朱印图章。
+- **严谨史志与建筑形态演进**：
+  - **南昌**：参校《南昌市志》《南昌府志》《汉书》《晋书》《水经注》《唐书》《宋史》《元史》《明史》，含明洪武七门砖城、滕王阁 1926—1988 年焚毁遗迹及 1989 年重建形态、绳金塔、双万寿宫等。
+  - **哈尔滨**：参校《金史》《清史稿》《黑龙江志稿》《滨江县志》《哈尔滨市志》《阿城县志》，含金上京会宁府曲尺双城遗址（1115）、清代呼兰与阿勒楚喀八旗城垣、滨洲铁路桥（1901/2016 玻璃栈道形态）、哈尔滨站（1899 新艺术运动 / 1960 现代站 / 2018 复古复原）、圣尼古拉教堂（1900—1966）、圣索菲亚教堂（1907 木堂 / 1923 大穹顶）、兆麟公园（1963 首届冰灯）、防洪胜利纪念塔（1958）、老道外中华巴洛克、731 遗址、冰雪大世界（2022 雪花摩天轮）、哈尔滨大剧院与 2025 双亚冬之城。
+- **精准空间几何与零重叠注记**：平滑径向卡托克投影凸显核心老城与水系格局；城内 Voronoi 坊巷院落零涉水避让；全屏幕防碰撞标签与朱砂弯弧箭头指示。
 
 ## 源码结构与本地构建
 
-- `index.html`：已预编译的零 CDN 单文件上线入口，可直接通过 GitHub Pages 提供服务。
-- `src/`：源码目录，包含交互与史志数据 [`app.js`](src/app.js)、页面结构 [`template.html`](src/template.html) 与样式入口 [`input.css`](src/input.css)。
-- `scripts/`：自动化脚本，包含打包 [`build.js`](scripts/build.js) 与无头 DOM / 空间防重叠自检 [`verify.js`](scripts/verify.js)。
+- `index.html`、`harbin/index.html`：预编译零 CDN 单文件上线入口，直接由 GitHub Pages 提供服务。
+- `src/`：南昌源码（[`app.js`](src/app.js)、[`template.html`](src/template.html)、[`input.css`](src/input.css)）。
+- `src/harbin/`：哈尔滨源码（[`app.js`](src/harbin/app.js)、[`template.html`](src/harbin/template.html)）。
+- `scripts/`：同时打包双城的 [`build.js`](scripts/build.js) 及无头 DOM / 空间防重叠校验脚本 [`verify.js`](scripts/verify.js) 与 [`verify-harbin.js`](scripts/verify-harbin.js)。
 
-如需本地修改并重新生成 `index.html`：
+本地修改后一键重新打包与双城全面校核：
 
 ```bash
 npm install && npm test
 ```
-
-## 部署到 GitHub Pages（`TommyTu`）
-
-仓库已包含 `index.html`、`.nojekyll` 与 `.github/workflows/deploy-pages.yml`：
-
-1. **项目子站点（推荐）**  
-   创建公开仓库 [`TommyTu/nanchang-historical-atlas`](https://github.com/TommyTu/nanchang-historical-atlas)，将本仓库 `main` 分支推送至远程并在 **Settings → Pages → Source** 中选择 **GitHub Actions**（或直接选择 `Deploy from branch: main / (root)`）。  
-   发布地址：<https://tommytu.github.io/nanchang-historical-atlas/>
-
-2. **个人主页根域名站点**  
-   如希望直接访问 `https://tommytu.github.io/`，可将仓库命名为 `TommyTu/TommyTu.github.io` 后推送 `main` 分支并启用 Pages。

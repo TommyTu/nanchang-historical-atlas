@@ -3,8 +3,6 @@ const path = require("path");
 const { execSync } = require("child_process");
 
 const repoDir = path.resolve(__dirname, "..");
-const srcDir = path.join(repoDir, "src");
-const repoIndexPath = path.join(repoDir, "index.html");
 const compiledCssPath = path.join(repoDir, ".compiled.css");
 
 let compiledCss = "";
@@ -23,51 +21,70 @@ try {
   fs.rmSync(compiledCssPath, { force: true });
 }
 
-const templateSrc = fs.readFileSync(path.join(srcDir, "template.html"), "utf8");
 const d3Src = fs.readFileSync(path.join(repoDir, "node_modules/d3/dist/d3.min.js"), "utf8");
 const roughSrc = fs.readFileSync(path.join(repoDir, "node_modules/roughjs/bundled/rough.js"), "utf8");
-const appSrc = fs.readFileSync(path.join(srcDir, "app.js"), "utf8");
-
-// Validate app.js syntax before bundling
-new Function("d3", "rough", appSrc);
 
 const safeInlineJs = (s) => s.replace(/<\/script/gi, "<\\/script");
 const safeInlineCss = (s) => s.replace(/<\/style/gi, "<\\/style");
 
-let out = templateSrc;
-if (compiledCss.trim().length > 0) {
-  out = out.replace(/<script\s+src="https:\/\/www\.gstatic\.com\/antigravity\/web\/dev\/tailwindcss\.min\.js"\s*><\/script>\s*/i, "");
-  out = out.replace("/*__TAILWIND_INLINE__*/", () => safeInlineCss(compiledCss));
-} else {
-  out = out.replace("/*__TAILWIND_INLINE__*/", "");
+function buildAtlas({ label, templatePath, appPath, outPath, artifactEnv }) {
+  const templateSrc = fs.readFileSync(templatePath, "utf8");
+  const appSrc = fs.readFileSync(appPath, "utf8");
+
+  // Validate JS syntax before bundling
+  new Function("d3", "rough", appSrc);
+
+  let out = templateSrc;
+  if (compiledCss.trim().length > 0) {
+    out = out.replace(/<script\s+src="https:\/\/www\.gstatic\.com\/antigravity\/web\/dev\/tailwindcss\.min\.js"\s*><\/script>\s*/i, "");
+    out = out.replace("/*__TAILWIND_INLINE__*/", () => safeInlineCss(compiledCss));
+  } else {
+    out = out.replace("/*__TAILWIND_INLINE__*/", "");
+  }
+
+  out = out
+    .replace("/*__D3_INLINE__*/", () => safeInlineJs(d3Src))
+    .replace("/*__ROUGH_INLINE__*/", () => safeInlineJs(roughSrc))
+    .replace("/*__APP_INLINE__*/", () => safeInlineJs(appSrc));
+
+  const leftover = out.match(/\/\*__[A-Z0-9_]+__\*\//g);
+  if (leftover) {
+    throw new Error(`[${label}] Unresolved placeholders in bundled output: ${leftover.join(", ")}`);
+  }
+
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, out, "utf8");
+
+  const artifactTarget = artifactEnv ? process.env[artifactEnv] : null;
+  if (artifactTarget) {
+    const resolvedArtifact = path.resolve(artifactTarget);
+    fs.mkdirSync(path.dirname(resolvedArtifact), { recursive: true });
+    fs.writeFileSync(resolvedArtifact, out, "utf8");
+  }
+
+  const bytes = Buffer.byteLength(out, "utf8");
+  const kb = (bytes / 1024).toFixed(1);
+  console.log(`[${label}] Built zero-CDN atlas: ${kb} KB (${bytes} bytes) -> ${path.relative(repoDir, outPath)}`);
+  if (artifactTarget) {
+    console.log(`[${label}] Synced artifact -> ${path.resolve(artifactTarget)}`);
+  }
+  if (bytes >= 600 * 1024) {
+    throw new Error(`[${label}] Bundle size ${kb} KB exceeds 600 KB budget`);
+  }
 }
 
-out = out
-  .replace("/*__D3_INLINE__*/", () => safeInlineJs(d3Src))
-  .replace("/*__ROUGH_INLINE__*/", () => safeInlineJs(roughSrc))
-  .replace("/*__APP_INLINE__*/", () => safeInlineJs(appSrc));
+buildAtlas({
+  label: "Nanchang",
+  templatePath: path.join(repoDir, "src/template.html"),
+  appPath: path.join(repoDir, "src/app.js"),
+  outPath: path.join(repoDir, "index.html"),
+  artifactEnv: "NANCHANG_ARTIFACT_OUT"
+});
 
-// Verify zero leftover placeholders
-const leftover = out.match(/\/\*__[A-Z0-9_]+__\*\//g);
-if (leftover) {
-  throw new Error(`Unresolved placeholders in bundled output: ${leftover.join(", ")}`);
-}
-
-fs.writeFileSync(repoIndexPath, out, "utf8");
-
-if (process.env.ARTIFACT_OUT) {
-  const artifactOut = path.resolve(process.env.ARTIFACT_OUT);
-  fs.mkdirSync(path.dirname(artifactOut), { recursive: true });
-  fs.writeFileSync(artifactOut, out, "utf8");
-}
-
-const bytes = Buffer.byteLength(out, "utf8");
-const kb = (bytes / 1024).toFixed(1);
-console.log(`Built standalone zero-CDN atlas: ${kb} KB (${bytes} bytes)`);
-console.log(`-> Pages:    ${repoIndexPath}`);
-if (process.env.ARTIFACT_OUT) {
-  console.log(`-> Artifact: ${path.resolve(process.env.ARTIFACT_OUT)}`);
-}
-if (bytes >= 600 * 1024) {
-  throw new Error(`Bundle size ${kb} KB exceeds 600 KB budget`);
-}
+buildAtlas({
+  label: "Harbin",
+  templatePath: path.join(repoDir, "src/harbin/template.html"),
+  appPath: path.join(repoDir, "src/harbin/app.js"),
+  outPath: path.join(repoDir, "harbin/index.html"),
+  artifactEnv: "HARBIN_ARTIFACT_OUT"
+});

@@ -1,11 +1,11 @@
 {
   "name": "nanchang-historical-atlas",
   "version": "1.0.0",
-  "description": "豫章图志 · 南昌古风历史交互式舆图（D3.js v7 + Rough.js 零 CDN 单文件构建）",
+  "description": "中国历史城市古风交互舆图集：豫章图志（南昌）与松花图志（哈尔滨）（D3.js v7 + Rough.js 零 CDN 构建）",
   "type": "commonjs",
   "scripts": {
     "build": "node scripts/build.js",
-    "verify": "node scripts/verify.js",
+    "verify": "node scripts/verify.js && node scripts/verify-harbin.js",
     "test": "npm run build && npm run verify"
   },
   "dependencies": {

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="松花图志 · 哈尔滨古风交互式历史舆图（1115年—2026年），基于 D3.js v7 与 Rough.js 绘制，参照《金史》《清史稿》《黑龙江志稿》《滨江县志》《哈尔滨市志》《阿城县志》编年校核。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%238f2d24' stroke='%23fdf6e9' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' font-family='serif' font-weight='bold' fill='%23fdf6e9'%3E%E6%9D%BE%3C/text%3E%3C/svg%3E" />
+  <title>松花图志 · 哈尔滨古风历史舆图</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style id="tw-inline">/*__TAILWIND_INLINE__*/</style>
+  <style>
+    :root {
+      --background: #f4ecda;
+      --foreground: #2b2118;
+      --card: #faf4e6;
+      --border: #d5c5a6;
+      --primary: #8f2d24;
+      --primary-foreground: #fdf6e9;
+      --secondary: #ece0c7;
+      --muted-foreground: #6c5b49;
+    }
+
+    html[data-theme="dark"], html.dark {
+      --background: #111926;
+      --foreground: #ebe2cb;
+      --card: #172233;
+      --border: #33435a;
+      --primary: #c9463c;
+      --primary-foreground: #fff7eb;
+      --secondary: #1e2d42;
+      --muted-foreground: #9ea8b8;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-atlas {
+      font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+    }
+
+    .glass-chip {
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .atlas-badge {
+      background: #8f2d24;
+      color: #fdf6e9;
+      border: 1px solid rgba(255, 236, 206, 0.35);
+      box-shadow: inset 0 0 0 1px rgba(120, 20, 14, 0.3);
+    }
+
+    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+      border-radius: 9999px;
+    }
+
+    .era-pill { transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease; }
+    .era-pill[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+
+    .tab-btn[data-active="true"] {
+      color: var(--foreground);
+      border-bottom-color: var(--primary);
+    }
+
+    .view-btn[data-active="true"] {
+      background: color-mix(in srgb, var(--primary) 15%, var(--card));
+      border-color: var(--primary);
+      color: var(--foreground);
+    }
+
+    .filter-btn[data-active="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .filter-btn[data-active="false"] {
+      background: transparent;
+      color: var(--muted-foreground);
+    }
+
+    .timeline-pin {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--foreground) 35%, transparent);
+      border: none;
+      padding: 0;
+    }
+    .timeline-pin[data-active="true"] {
+      width: 10px;
+      height: 10px;
+      background: var(--primary);
+      box-shadow: 0 0 0 2px var(--card);
+    }
+
+    .list-item { transition: background-color 0.15s ease, border-color 0.15s ease; }
+    .list-item[data-active="true"] {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    }
+
+    #atlasSvg {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] select-none">
+
+  <div class="w-full h-full flex flex-col overflow-hidden">
+
+    <!-- 1. TOP DOCKED HEADER BAR -->
+    <header class="shrink-0 h-[52px] px-3 bg-[var(--card)] border-b border-[var(--border)] flex items-center justify-between gap-2 z-30">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="atlas-badge font-atlas shrink-0 px-2 py-0.5 rounded text-xs font-bold tracking-widest">图志</span>
+        <h1 class="font-atlas text-sm sm:text-base font-bold tracking-wider text-[var(--foreground)] truncate">松花图志 · 哈尔滨古风历史舆图</h1>
+        <span id="hudYear" class="shrink-0 px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-mono font-semibold tabular-nums">1958年</span>
+        <span id="hudCityName" class="hidden sm:inline font-atlas text-xs text-[var(--muted-foreground)] truncate">抗洪丰碑 · 哈尔滨市</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="hidden md:flex items-center gap-1 mr-1">
+          <button data-focus="oldcity" class="view-btn px-2 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">老城商埠</button>
+          <button data-focus="urban" class="view-btn px-2 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition" data-active="true">松江两岸</button>
+          <button data-focus="greater" class="view-btn px-2 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">全境山河</button>
+          <button data-focus="jinyuan" class="view-btn px-2 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">金源故都</button>
+        </div>
+
+        <nav aria-label="切换城市" class="inline-flex items-center rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)] text-xs shrink-0">
+          <a href="../" class="px-2 py-0.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">南昌</a>
+          <span class="px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">哈尔滨</span>
+        </nav>
+
+        <button id="themeToggleBtn" title="切换宣纸日间 / 泥金夜间" class="h-8 px-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--primary)] transition">宣纸/夜图</button>
+
+        <button id="toggleDrawerBtn" class="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--primary)] transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>史志与图例</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. MIDDLE STAGE: VECTOR SVG ILLUSTRATED ATLAS + DOCKED/SLIDE-OVER INSPECTOR -->
+    <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+      <main id="mapStage" class="flex-1 min-w-0 relative overflow-hidden">
+        <!-- High-Resolution Vector SVG Powered by D3.js v7 + Rough.js -->
+        <svg id="atlasSvg" class="block w-full h-full cursor-grab active:cursor-grabbing">
+          <defs>
+            <!-- Organic Watercolor Edge Displacement Filter -->
+            <filter id="watercolorEdge" x="-8%" y="-8%" width="116%" height="116%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.020" numOctaves="3" seed="17" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.4" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+
+            <!-- Parchment / Xuan Paper Grain Overlay Filter -->
+            <filter id="paperTexture" x="0%" y="0%" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.62" numOctaves="3" stitchTiles="stitch" result="grain" />
+              <feColorMatrix type="matrix" values="0 0 0 0 0.56  0 0 0 0 0.45  0 0 0 0 0.28  0 0 0 0.068 0" in="grain" />
+            </filter>
+
+            <!-- Soft Architectural Plan Drop Shadow -->
+            <filter id="atlasShadow" x="-28%" y="-28%" width="156%" height="156%">
+              <feDropShadow dx="1.8" dy="2.2" stdDeviation="1.4" flood-color="#2a2219" flood-opacity="0.22" />
+            </filter>
+
+            <!-- Mineral-Green & Indigo Mountain Contour Wash Gradients -->
+            <linearGradient id="mtnWashLight" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#6fa388" stop-opacity="0.72" />
+              <stop offset="60%" stop-color="#a5c4a8" stop-opacity="0.52" />
+              <stop offset="100%" stop-color="#e8dfc6" stop-opacity="0.24" />
+            </linearGradient>
+            <linearGradient id="mtnWashDark" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#37695c" stop-opacity="0.75" />
+              <stop offset="65%" stop-color="#264742" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#171e24" stop-opacity="0.25" />
+            </linearGradient>
+
+            <!-- Delicate Curved Ink Pointer Arrowhead -->
+            <marker id="inkArrow" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path id="inkArrowPath" d="M 1 2 L 8.5 5 L 1 8 L 2.8 5 Z" fill="#24211f" />
+            </marker>
+
+            <!-- Curved Geographic Text Paths -->
+            <g id="geoPathDefs"></g>
+          </defs>
+
+          <!-- Full-bleed Xuan Paper / Indigo-Silk Background + Paper Grain -->
+          <rect id="paperRect" x="0" y="0" width="100%" height="100%" fill="#f4ecda" />
+          <rect x="0" y="0" width="100%" height="100%" filter="url(#paperTexture)" pointer-events="none" />
+
+          <!-- GPU-Accelerated D3.Zoom World Viewport -->
+          <g id="viewport">
+            <g id="layer-grid"></g>
+            <g id="layer-contours"></g>
+            <g id="layer-parcels"></g>
+            <g id="layer-water"></g>
+            <g id="layer-roads"></g>
+            <g id="layer-walls"></g>
+            <g id="layer-trees"></g>
+            <g id="layer-landmarks"></g>
+            <g id="layer-events"></g>
+            <g id="layer-geotext"></g>
+          </g>
+
+          <!-- Screen-Space Collision-Free Editorial Labels & Curved Ink Pointer Arrows -->
+          <g id="layer-screen-labels" pointer-events="none"></g>
+
+          <!-- Screen-Space Antique Scroll Double-Line Frame & Cinnabar Seal Cartouche -->
+          <g id="layer-scroll-frame" pointer-events="none"></g>
+        </svg>
+
+        <!-- Minimal Top-Left Era Status Pill -->
+        <div class="pointer-events-none absolute top-3 left-3 z-10 max-w-[calc(100%-64px)]">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-[var(--border)] glass-chip text-xs shadow-sm">
+            <span id="metricPattern" class="font-atlas font-semibold text-[var(--foreground)] truncate">松花江南北城廓·防洪丰碑</span>
+            <span class="text-[var(--border)]">|</span>
+            <span id="metricBridges" class="text-[var(--muted-foreground)] truncate">1座·滨洲铁路桥</span>
+          </div>
+        </div>
+
+        <!-- Compact Bottom-Left Event Strip (Only when inspector is closed) -->
+        <div id="miniEventBar" class="hidden absolute left-3 right-14 bottom-3 z-10 max-w-[440px]">
+          <div class="glass-chip border border-[var(--border)] rounded-xl px-3 py-2 shadow-md flex items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 text-xs">
+                <span id="miniYear" class="font-mono font-semibold text-[var(--primary)] shrink-0">1958年</span>
+                <span id="miniTitle" class="font-atlas font-bold text-[var(--foreground)] truncate">防洪胜利纪念塔落成斯大林公园</span>
+              </div>
+              <div id="miniSummary" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5"></div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="miniPrevBtn" title="上一事件" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs hover:border-[var(--primary)] transition">←</button>
+              <button id="miniNextBtn" title="下一事件" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs hover:border-[var(--primary)] transition">→</button>
+              <button id="miniOpenDetailBtn" class="h-7 px-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-95 transition">详览</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Compact Atlas Zoom Controls -->
+        <div class="absolute right-3 bottom-3 z-10 flex flex-col gap-1.5 items-center">
+          <div class="w-8 h-8 rounded-lg border border-[var(--border)] glass-chip shadow-sm flex items-center justify-center font-atlas text-xs font-bold text-[#8f2d24]" title="上北下南 · 正北方位">北</div>
+          <div class="flex flex-col rounded-lg border border-[var(--border)] glass-chip shadow-sm overflow-hidden">
+            <button id="zoomInBtn" title="放大" class="w-8 h-7 flex items-center justify-center text-sm font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] transition border-b border-[var(--border)]">+</button>
+            <button id="zoomOutBtn" title="缩小" class="w-8 h-7 flex items-center justify-center text-sm font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] transition border-b border-[var(--border)]">−</button>
+            <button id="resetCamBtn" title="复位视图 (R)" class="w-8 h-7 flex items-center justify-center text-xs text-[var(--foreground)] hover:bg-[var(--secondary)] transition">◎</button>
+          </div>
+        </div>
+
+        <!-- Hover Tooltip -->
+        <div id="mapTooltip" class="pointer-events-none absolute z-20 hidden max-w-[240px] px-2.5 py-1.5 rounded-lg border border-[var(--border)] glass-chip shadow-lg text-xs">
+          <div id="tooltipTag" class="text-[var(--primary)] font-medium"></div>
+          <div id="tooltipTitle" class="font-atlas font-bold text-[var(--foreground)] leading-snug mt-0.5"></div>
+          <div id="tooltipSub" class="text-[var(--muted-foreground)] leading-snug mt-0.5"></div>
+        </div>
+      </main>
+
+      <!-- Narrow Screen Backdrop -->
+      <div id="drawerBackdrop" class="hidden absolute inset-0 bg-black/35 z-20"></div>
+
+      <!-- Right Docked Inspector Panel -->
+      <aside id="sideDrawer" class="hidden shrink-0 w-[320px] max-w-[88vw] h-full bg-[var(--card)] border-l border-[var(--border)] flex-col overflow-hidden z-30">
+        <div class="shrink-0 flex items-center justify-between px-3 pt-2 border-b border-[var(--border)]">
+          <div class="flex items-center gap-1">
+            <button data-tab="events" class="tab-btn px-2.5 pb-2 text-xs font-medium text-[var(--muted-foreground)] border-b-2 border-transparent transition" data-active="true">编年大事</button>
+            <button data-tab="landmarks" class="tab-btn px-2.5 pb-2 text-xs font-medium text-[var(--muted-foreground)] border-b-2 border-transparent transition">古建图录</button>
+            <button data-tab="layers" class="tab-btn px-2.5 pb-2 text-xs font-medium text-[var(--muted-foreground)] border-b-2 border-transparent transition">图例与史志</button>
+          </div>
+          <button id="closeDrawerBtn" title="收起面板" class="mb-1.5 w-7 h-7 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition text-xs">✕</button>
+        </div>
+
+        <div id="detailBox" class="shrink-0 px-3.5 py-2.5 border-b border-[var(--border)] bg-[var(--secondary)]/35">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="spotBadge" class="atlas-badge shrink-0 px-1.5 py-0.5 rounded text-xs font-medium">史志事件</span>
+              <span id="spotYear" class="text-xs font-mono font-semibold tabular-nums text-[var(--foreground)]">1958年</span>
+              <span id="spotCategory" class="text-xs text-[var(--muted-foreground)] truncate">· 城建丰碑</span>
+            </div>
+            <button id="refocusSpotBtn" class="shrink-0 text-xs text-[var(--primary)] font-medium hover:underline">定位</button>
+          </div>
+          <h2 id="spotTitle" class="font-atlas text-sm font-bold text-[var(--foreground)] mt-1.5 leading-snug">防洪胜利纪念塔落成斯大林公园</h2>
+          <p id="spotDesc" class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed"></p>
+          <p id="spotSignificance" class="text-xs text-[var(--foreground)] mt-1.5 pt-1.5 border-t border-[var(--border)]/70 leading-relaxed"></p>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <button id="prevEventBtn" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] hover:border-[var(--primary)] transition">← 上一事件</button>
+            <button id="nextEventBtn" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] hover:border-[var(--primary)] transition">下一事件 →</button>
+          </div>
+        </div>
+
+        <div id="panel-events" class="flex-1 flex flex-col min-h-0">
+          <div class="shrink-0 px-3 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs">
+            <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+              <button id="filterAllEvents" data-active="true" class="filter-btn px-2 py-0.5 rounded-md font-medium transition">全部 (60)</button>
+              <button id="filterEraEvents" data-active="false" class="filter-btn px-2 py-0.5 rounded-md font-medium transition">本年代</button>
+            </div>
+            <span id="eraPanelSpan" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">1957–1977</span>
+          </div>
+          <div id="eventList" class="flex-1 overflow-y-auto thin-scroll p-2.5 space-y-1.5"></div>
+        </div>
+
+        <div id="panel-landmarks" class="hidden flex-1 flex-col min-h-0">
+          <div class="shrink-0 px-3 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
+            <span class="text-[var(--muted-foreground)]">当前年代手绘实景地标与遗址</span>
+            <span id="landmarkCountBadge" class="font-mono font-medium tabular-nums text-[var(--foreground)]">0 处</span>
+          </div>
+          <div id="landmarkList" class="flex-1 overflow-y-auto thin-scroll p-2.5 space-y-1.5"></div>
+        </div>
+
+        <div id="panel-layers" class="hidden flex-1 overflow-y-auto thin-scroll p-3.5 space-y-4">
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-[var(--foreground)]">古风手绘舆图与史料参校</div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              以 <span class="font-mono text-[var(--foreground)]">D3.js v7</span>（等高线 / Voronoi 街廓 / 矢量漫游）+ <span class="font-mono text-[var(--foreground)]">Rough.js</span>（金源故城及中东铁路名构墨绘）构建。
+            </div>
+            <div class="text-xs text-[var(--foreground)] bg-[var(--secondary)]/45 rounded-lg p-2 leading-relaxed">
+              史料参校：《金史》《清史稿》《黑龙江志稿》《滨江县志》《哈尔滨市志》《阿城县志》
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs text-[var(--muted-foreground)] pt-1">
+              <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm border border-[#2a2624] shrink-0" style="background:#b34739"></span>金源故都 / 教堂 / 寺庙</div>
+              <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm border border-[#2a2624] shrink-0" style="background:#9488a6"></span>中华巴洛克 / 百年老站 / 遗迹</div>
+              <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm border border-[#2a2624] shrink-0" style="background:#cfa556"></span>高校名楼 / 纪念碑塔 / 公园</div>
+              <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm border border-[#2a2624] shrink-0" style="background:#6d949e"></span>跨江大桥 / 冰雪大世界 / 现代地标</div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[var(--border)] space-y-2">
+            <div class="text-xs font-semibold text-[var(--foreground)]">快捷视角定位</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-focus="oldcity" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">老城商埠</button>
+              <button data-focus="urban" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">松江两岸</button>
+              <button data-focus="greater" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">全境山河</button>
+              <button data-focus="jinyuan" class="view-btn px-2 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">金源故都</button>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[var(--border)] space-y-2">
+            <div class="text-xs font-semibold text-[var(--foreground)]">图层控制</div>
+            <div id="layerToggles" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 3. BOTTOM DOCKED 14-ERA TIMELINE CONSOLE -->
+    <footer class="shrink-0 px-3 py-2 bg-[var(--card)] border-t border-[var(--border)] z-30 space-y-2">
+      <div class="flex items-center gap-2">
+        <button id="playTourBtn" class="shrink-0 h-7 px-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium flex items-center gap-1.5 hover:opacity-95 transition">
+          <span id="playIcon">▶</span>
+          <span id="playLabel">演进</span>
+        </button>
+        <div id="eraStrip" class="flex-1 flex items-center gap-1.5 overflow-x-auto thin-scroll whitespace-nowrap py-0.5"></div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span class="hidden sm:inline text-xs font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">1115</span>
+        <div class="relative flex-1 h-6 flex items-center">
+          <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="timelineFill" class="h-full bg-[var(--primary)] rounded-full transition-all duration-150" style="width: 52%"></div>
+          </div>
+          <div id="timelinePins" class="absolute inset-0 pointer-events-none"></div>
+          <input id="yearScrubber" type="range" min="0" max="1000" value="520" aria-label="历史年份" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+          <div id="scrubberKnob" class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[var(--primary)] border-2 border-[var(--card)] shadow transition-all duration-75" style="left: 52%"></div>
+        </div>
+        <span class="hidden sm:inline text-xs font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">2026</span>
+        <span id="timelineYearBadge" class="shrink-0 min-w-[74px] text-right text-xs font-mono font-semibold tabular-nums text-[var(--foreground)]">1958年</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>/*__D3_INLINE__*/</script>
+  <script>/*__ROUGH_INLINE__*/</script>
+  <script>/*__APP_INLINE__*/</script>
+</body>
+</html>

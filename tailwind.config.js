@@ -1,6 +1,11 @@
 module.exports = {
   darkMode: "class",
-  content: ["./src/template.html", "./src/app.js"],
+  content: [
+    "./src/template.html",
+    "./src/app.js",
+    "./src/harbin/template.html",
+    "./src/harbin/app.js"
+  ],
   safelist: [
     "hidden",
     "flex",
